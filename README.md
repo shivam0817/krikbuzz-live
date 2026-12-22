@@ -50,11 +50,11 @@ There are no committed demo credentials. Create a fan account at `/signup`; the 
 
 ## Render deployment
 
-The root `render.yaml` defines separate, always-on web services for the API and Next.js app in Singapore. The API service applies Prisma migrations and seeds the demo match before startup; the frontend gets the API hostname from the Blueprint and uses HTTPS/WSS.
+The root `render.yaml` defines separate free web services for the API and Next.js app in Singapore. The API service applies Prisma migrations and seeds the demo match during its build; the frontend gets the API hostname from the Blueprint and uses HTTPS/WSS.
 
 1. Push this repository, including `render.yaml`, to GitHub and create a Blueprint in Render using that repository.
 2. Set the prompted secret values: `DATABASE_URL`, `GOOGLE_AI_API_KEY`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`. Use the rotated database password, and use an admin password of at least 16 characters. Render generates `JWT_SECRET`.
-3. Deploy both services. The API health check is `/api/health`; the web service URL is the public app link. Keep both services on a paid always-on plan for continuous simulation and WebSockets.
+3. Deploy both services. The API health check is `/api/health`; the web service URL is the public app link. Render free services sleep after 15 minutes without inbound traffic, and the workspace's free instance-hour allowance is shared across services. The simulator pauses while the API is asleep, and the first request can be delayed by a cold start. This does not guarantee an always-live match; switch both services to an always-on paid plan if that becomes acceptable.
 
 Do not commit `.env` or paste secret values into source control. The Gemini key is required for chat moderation; moderation remains unavailable until it is valid.
 
@@ -111,6 +111,6 @@ The load test sends one simulated ball and checks that all 50 connected clients 
 
 ## Deployment status
 
-The Render Blueprint is prepared, but no public deployment URL exists yet. The code must be pushed to GitHub and the Render secrets configured before a public live link can be verified. Keep the API process alive through the competition window; the demo simulator runs in that API process.
+The code is pushed to GitHub, but no public deployment URL exists yet. Create the Render Blueprint and configure its secrets before a public live link can be verified. The current free plan may sleep, which pauses the API-hosted simulator and does not satisfy the always-live hosting goal.
 
 See [ARCHITECTURE.md](./ARCHITECTURE.md) for the event flow, data model, and trade-offs.

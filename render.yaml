@@ -2,10 +2,9 @@ services:
   - type: web
     name: krikbuzz-api
     runtime: node
-    plan: 0.5c-512mb
+    plan: free
     region: singapore
-    buildCommand: npm ci --include=dev && npm run db:generate --workspace=@krikbuzz/server && npm run build:server
-    preDeployCommand: npm run db:deploy --workspace=@krikbuzz/server && npm run db:seed --workspace=@krikbuzz/server
+    buildCommand: npm ci --include=dev && npm run db:generate --workspace=@krikbuzz/server && npm run db:deploy --workspace=@krikbuzz/server && npm run db:seed --workspace=@krikbuzz/server && npm run build:server
     startCommand: npm run start --workspace=@krikbuzz/server
     healthCheckPath: /api/health
     envVars:
@@ -27,7 +26,7 @@ services:
   - type: web
     name: krikbuzz-web
     runtime: node
-    plan: 0.5c-512mb
+    plan: free
     region: singapore
     buildCommand: npm ci --include=dev && npm run build:web
     startCommand: npm run start
