@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  FAN
+  ADMIN
+}
+
+enum MatchStatus {
+  LIVE
+  COMPLETE
+}
+
+model User {
+  id           String         @id @default(cuid())
+  name         String
+  email        String         @unique
+  passwordHash String
+  role         Role           @default(FAN)
+  createdAt    DateTime       @default(now())
+  predictions  Prediction[]
+  chatMessages ChatMessage[]
+  score        UserScore?
+}
+
+model Match {
+  id         String         @id
+  name       String
+  teamA      String
+  teamB      String
+  status     MatchStatus    @default(LIVE)
+  inningsId  Int            @default(1)
+  currentOver Int           @default(1)
+  currentBall Int           @default(0)
+  runs       Int            @default(0)
+  wickets    Int            @default(0)
+  legalBalls Int            @default(0)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  innings    Innings[]
+  balls      Ball[]
+  predictions Prediction[]
+  chat       ChatMessage[]
+}
+
+model Innings {
+  id          String  @id @default(cuid())
+  matchId     String
+  innings     Int
+  battingTeam String
+  runs        Int     @default(0)
+  wickets     Int     @default(0)
+  legalBalls  Int     @default(0)
+  match       Match   @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  balls       Ball[]
+  @@unique([matchId, innings])
+}
+
+model Ball {
+  id          String   @id @default(cuid())
+  matchId     String
+  inningsId   String
+  seq         Int
+  innings     Int
+  overNumber  Int
+  ballNumber  Int
+  runs        Int
+  battingRuns Int      @default(0)
+  wides       Int      @default(0)
+  noBalls     Int      @default(0)
+  wicket      Boolean  @default(false)
+  legalBall   Boolean
+  striker     String
+  bowler      String
+  commentary  String?
+  createdAt   DateTime @default(now())
+  match       Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  inningsRef  Innings  @relation(fields: [inningsId], references: [id], onDelete: Cascade)
+  @@unique([matchId, seq])
+  @@index([matchId, seq])
+}
+
+model Prediction {
+  id        String   @id @default(cuid())
+  userId    String
+  matchId   String
+  innings   Int
+  overNumber Int
+  bucket    String
+  points    Int?
+  scored    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  match     Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  @@unique([userId, matchId, innings, overNumber])
+  @@index([matchId, innings, overNumber])
+}
+
+model UserScore {
+  id                 String @id @default(cuid())
+  userId             String @unique
+  matchId            String
+  totalPoints        Int    @default(0)
+  correctPredictions  Int    @default(0)
+  exactPredictions    Int    @default(0)
+  totalPredictions    Int    @default(0)
+  user               User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([userId, matchId])
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  matchId   String
+  userId    String
+  text      String
+  createdAt DateTime @default(now())
+  match     Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([matchId, createdAt])
+}

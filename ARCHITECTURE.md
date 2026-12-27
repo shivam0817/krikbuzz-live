@@ -46,7 +46,7 @@ The ball is committed before broadcast. AI commentary runs asynchronously after 
 - Gemini receives only the current delivery for commentary and database-derived facts for supported questions.
 - Supported score and top-scorer questions are grounded in stored values; generated numeric/name tokens are checked, and the response falls back to a deterministic answer from the same facts.
 - Questions unsupported by available scorecard data are declined.
-- Chat moderation happens before persistence and broadcast. Moderation is fail-closed when Gemini is unavailable.
+- Chat moderation happens before persistence and broadcast. Gemini is used when configured; provider errors or timeouts fall back to deterministic checks for clear targeted abuse, threats, sexual harassment, and group-directed hate.
 - Client-provided role fields are rejected at signup. Admin routes require a verified bearer JWT with the server-issued `admin` role.
 
 ## Trade-offs and scaling limits
@@ -56,7 +56,7 @@ The ball is committed before broadcast. AI commentary runs asynchronously after 
 - Chat rate-limit counters are in process. Multiple API instances require a shared limiter (for example Redis) to enforce a global per-user quota.
 - The simulator is process-local and should run on only one API instance until a distributed leader/lease is added.
 - Predictions use PostgreSQL uniqueness and transaction locks for correctness. This favors reliable scoring over the lowest write latency.
-- AI is kept off the critical delivery path; chat moderation remains synchronous and fails closed because accepting unmoderated content is not a safe fallback.
+- AI is kept off the critical delivery path for scoring. Chat moderation is synchronous; when Gemini is unavailable, deterministic fallback moderation allows normal cricket discussion while blocking clear harmful content.
 
 ## Deployment requirements
 

@@ -12,20 +12,20 @@ A mobile-first live cricket match centre: sequenced ball-by-ball updates, fan pr
 - **AI commentary:** commentary generation runs after the ball has been persisted and broadcast, so an LLM request does not block the live feed. A factual local line is used if AI is not configured or times out.
 - **Admin console:** submit a delivery to the `demo` match at `/admin`.
 
-The chat moderation endpoint requires a configured Gemini API key. It fails closed with HTTP 503 when moderation is unavailable; it does not persist or broadcast an unmoderated message.
+Chat uses Gemini moderation when `GOOGLE_AI_API_KEY` is configured. If the provider is unavailable or times out, a deterministic fallback blocks clear targeted abuse, threats, sexual harassment, and group-directed hate while allowing ordinary cricket discussion. Rejected content is never persisted or broadcast.
 
 ## Requirements
 
 - Node.js 20.19 or newer and npm
 - PostgreSQL 14 or newer
-- A Google Gemini API key for AI moderation and generated commentary/answers (commentary and supported Q&A have safe fallbacks)
+- A Google Gemini API key for AI moderation and generated commentary/answers (chat moderation, commentary, and supported Q&A have local fallbacks)
 
 ## Local setup
 
 From the project root:
 
 1. Copy `.env.example` to `.env` and set `DATABASE_URL` to your PostgreSQL connection string. Generate a unique `JWT_SECRET` of at least 32 characters. Keep `.env` private; never commit or share it.
-2. Set `GOOGLE_AI_API_KEY` for chat moderation. To create an admin login, also set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (at least 16 characters).
+2. Optionally set `GOOGLE_AI_API_KEY` for Gemini chat moderation and generated commentary. To create an admin login, also set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (at least 16 characters).
 3. Install dependencies and initialize the database:
 
    ```bash
@@ -56,7 +56,7 @@ The root `render.yaml` defines separate free web services for the API and Next.j
 2. Set the prompted secret values: `DATABASE_URL`, `GOOGLE_AI_API_KEY`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`. Use the rotated database password, and use an admin password of at least 16 characters. Render generates `JWT_SECRET`.
 3. Deploy both services. The API health check is `/api/health`; the web service URL is the public app link. Render free services sleep after 15 minutes without inbound traffic, and the workspace's free instance-hour allowance is shared across services. The simulator pauses while the API is asleep, and the first request can be delayed by a cold start. This does not guarantee an always-live match; switch both services to an always-on paid plan if that becomes acceptable.
 
-Do not commit `.env` or paste secret values into source control. The Gemini key is required for chat moderation; moderation remains unavailable until it is valid.
+Do not commit `.env` or paste secret values into source control. Chat moderation remains available without Gemini through the deterministic fallback policy.
 
 ## API contract
 
@@ -100,13 +100,13 @@ The load test sends one simulated ball and checks that all 50 connected clients 
 - API smoke check — `/api/health` returned `ok`; admin login succeeded; the demo simulator advanced the ball sequence during a 4-second check.
 - 50-client WebSocket load test — passed locally; all clients received a simulated ball in about 410 ms. The isolated test match was removed afterward.
 - Prediction end-to-end check — duplicate pick returned `409`, exact prediction scored 10 points, and a pick after the over started returned `409`; temporary match was removed.
-- Gemini integration — a key is configured locally, but provider authentication was not re-tested. Chat remains fail-closed if moderation is unavailable; local commentary/score-answer fallbacks still work.
+- Gemini integration — provider authentication must be verified in the target deployment. Chat uses deterministic fallback moderation when the provider is unavailable; local commentary and score-answer fallbacks remain available.
 - Runtime settings are in the ignored root `.env`; `.env.example` contains placeholders only. Never commit or share the private file.
 
 ## AI usage log
 
 - Gemini (`gemini-3.5-flash-lite`) is used for text-only commentary from one persisted delivery, grounded score/top-scorer answers, and chat abuse classification.
-- Chat is fail-closed if moderation is unavailable. Commentary uses a factual local fallback; unsupported questions are declined and score answers fall back to verified database values.
+- Chat moderation uses Gemini when configured and falls back to deterministic checks during provider failures. Commentary uses a factual local fallback; unsupported questions are declined and score answers fall back to verified database values.
 - AI output is not treated as a source of score data. The assistant only receives stored match facts, and generated text is checked before returning.
 
 ## Deployment status

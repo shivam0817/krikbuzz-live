@@ -1,0 +1,2 @@
+ALTER TABLE "UserScore"
+ADD COLUMN "exactPredictions" INTEGER NOT NULL DEFAULT 0;
